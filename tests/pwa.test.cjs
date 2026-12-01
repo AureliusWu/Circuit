@@ -43,6 +43,25 @@ test('installation and online state do not imply completed offline resources', a
   assert.equal(pwa.getSnapshot().installed, true); assert.equal(pwa.getSnapshot().online, false);
   assert.equal(pwa.getSnapshot().status, 'downloading');
 });
+test('a retiring worker clears the waiting update without reporting a download failure', async () => {
+  const active = worker('activated');
+  const next = worker('installed');
+  const { owner } = setup(active);
+  owner.waiting = next;
+  const pwa = createPwaController('/Circuit/', true, false);
+  pwa.start();
+  await settle();
+  assert.equal(pwa.getSnapshot().updateReady, true);
+
+  owner.waiting = null;
+  owner.active = next;
+  next.state = 'activated';
+  active.state = 'redundant';
+  active.dispatchEvent(new Event('statechange'));
+  assert.equal(pwa.getSnapshot().status, 'ready');
+  assert.equal(pwa.getSnapshot().updateReady, false);
+  assert.equal(pwa.getSnapshot().message, '');
+});
 test('desktop and development sessions do not register a service worker', async () => {
   const mock = setup(); const desktop = createPwaController('/', true, true); desktop.start();
   const dev = createPwaController('/', false, false); dev.start(); await settle();

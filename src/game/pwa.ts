@@ -32,10 +32,13 @@ export function createPwaController(base: string, production: boolean, desktop: 
     [owner.installing, owner.waiting, owner.active].forEach(worker => {
       if (!worker || watched.has(worker)) return;
       watched.add(worker);
+      let wasActive = worker.state === 'activated';
       worker.addEventListener('statechange', () => {
         if (owner !== registration) return;
-        if (worker.state === 'redundant') {
+        if (worker.state === 'activated') wasActive = true;
+        if (worker.state === 'redundant' && !wasActive) {
           emit({ status: owner.active?.state === 'activated' ? 'ready' : 'error',
+            updateReady: owner.active?.state === 'activated' && owner.waiting?.state === 'installed',
             message: '下载未完成，可重试。已有离线版本继续保留。' });
         } else inspect(owner);
       });

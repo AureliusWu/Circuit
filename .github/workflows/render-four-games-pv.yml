@@ -36,7 +36,7 @@ jobs:
 
       - name: Install Remotion dependencies
         working-directory: pv-remotion
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Fetch source game assets
         working-directory: pv-remotion

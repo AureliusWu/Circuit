@@ -12,3 +12,5 @@ src-tauri/gen/
 .env
 .env.*
 !.env.example
+/pv-remotion/out/
+/pv-remotion/public/

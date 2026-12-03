@@ -36,6 +36,8 @@ npm run tauri dev
 npm run tauri build -- --bundles nsis -- --locked
 ```
 
+预告片是独立的 Remotion 项目，使用 `npm --prefix pv-remotion ci` 按其锁文件安装依赖。渲染前用 `npm --prefix pv-remotion run fetch-assets` 下载所需素材，再运行 `npm --prefix pv-remotion run render`。不要将下载素材或输出视频提交到工程。
+
 ## AI / 维护者入口
 
 修改前先读 [AGENTS.md](AGENTS.md)。

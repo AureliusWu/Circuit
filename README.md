@@ -20,7 +20,7 @@
 
 ## 开发与验证
 
-需要 Node.js 20+：
+Web 开发使用 Node.js 20。用 `npm ci` 从根目录的 `package-lock.json` 安装依赖。
 
 ```bash
 npm ci
@@ -29,7 +29,9 @@ npm run build
 npm run preview
 ```
 
-Windows：
+默认从站点根路径运行。验证 Pages 子目录时，可将 [`.env.example`](.env.example) 复制为 `.env.local`，把 `CIRCUIT_BASE_PATH` 设为 `/Circuit/` 后重新构建。
+
+Windows 桌面端另需 Rust stable 和 Tauri 构建环境，Rust 依赖由 `src-tauri/Cargo.lock` 锁定。
 
 ```bash
 npm run tauri dev

@@ -1,9 +1,12 @@
 node_modules/
 dist/
 artifacts/
+/pv-remotion/public/
+/pv-remotion/out/
 *.tsbuildinfo
 __pycache__/
 .DS_Store
+Thumbs.db
 *.log
 .vscode/
 .idea/

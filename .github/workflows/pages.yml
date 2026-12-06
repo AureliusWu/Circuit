@@ -63,7 +63,7 @@ jobs:
           python-version: '3.12'
       - name: Verify the public game at desktop, portrait and landscape sizes
         run: |
-          python -m pip install playwright
+          python -m pip install -r requirements-browser.lock
           python -m playwright install --with-deps chromium
           python tests/live-browser.py "${{ steps.deployment.outputs.page_url }}" --expected-build dist --output artifacts/pages-live/live-browser.json
       - uses: actions/upload-artifact@v4

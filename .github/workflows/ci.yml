@@ -27,18 +27,17 @@ jobs:
       - run: npm test
       - name: Self-hosted Chinese font coverage
         run: |
-          python -m pip install 'fonttools[woff]' brotli
+          python -m pip install -r requirements-media.lock
           python scripts/subset-font.py --check
       - name: Full source and bundled audio verification
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           python tools/audio/validate_media.py
-          python -m pip install Pillow
           python tools/production/validate_runtime.py --require-complete --decode --report artifacts/full-media.json
       - run: npm run build
       - name: Campaign, reading, saves, voice and offline regression
         run: |
-          python -m pip install playwright
+          python -m pip install -r requirements-browser.lock
           python -m playwright install --with-deps chromium
           export CIRCUIT_CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/circuit-preview.log 2>&1 &

@@ -31,6 +31,8 @@ npm run preview
 
 默认从站点根路径运行。验证 Pages 子目录时，可将 [`.env.example`](.env.example) 复制为 `.env.local`，把 `CIRCUIT_BASE_PATH` 设为 `/Circuit/` 后重新构建。
 
+字体、媒体和浏览器校验使用 CPython 3.12。按需从 [媒体锁文件](requirements-media.lock) 或 [浏览器锁文件](requirements-browser.lock) 安装，例如 `python -m pip install -r requirements-media.lock`。浏览器校验还需运行 `python -m playwright install chromium`，完整媒体解码需 FFmpeg。
+
 Windows 桌面端另需 Rust stable 和 Tauri 构建环境，Rust 依赖由 `src-tauri/Cargo.lock` 锁定。
 
 ```bash

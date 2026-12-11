@@ -22,9 +22,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install browser test dependency
+      - name: Resolve browser lock from workflow revision
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip install playwright
+          # A workflow_run may check out a Pages revision that predates the lock.
+          lock="$RUNNER_TEMP/circuit-four-games-browser.lock"
+          echo "Reading browser lock from workflow revision $GITHUB_WORKFLOW_SHA"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/requirements-browser.lock?ref=$GITHUB_WORKFLOW_SHA" > "$lock"
+          test -s "$lock"
+      - name: Install locked browser test dependencies
+        run: |
+          python -m pip install -r "$RUNNER_TEMP/circuit-four-games-browser.lock"
           python -m playwright install --with-deps chromium
       - name: Resolve current deployed peer versions
         env:

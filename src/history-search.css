@@ -8,4 +8,12 @@
 .record-search-count { font-size: 12px; line-height: 1.7; margin: 0 0 20px; }
 .record-search-empty { font-size: 14px; line-height: 1.8; padding: 16px 0; }
 .record-search-controls :is(input, select, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-@media (max-width: 480px) { .record-search-controls { gap: 10px; } .record-search-controls label { flex-basis: 100%; } }
+@media (max-width: 600px), (pointer: coarse) {
+  .record-search-controls input, .record-search-controls select { font-size: 16px; }
+  .record-search-controls { gap: 10px; }
+  .record-search-controls label { flex-basis: 112px; }
+  .record-search-reset { flex-shrink: 0; }
+}
+@media (max-width: 480px) {
+  .history-notebook .record-search-controls label:first-child { flex-basis: 100%; }
+}

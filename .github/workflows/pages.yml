@@ -18,8 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -31,10 +31,10 @@ jobs:
         run: npm run build
         env:
           CIRCUIT_BASE_PATH: /Circuit/
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         with:
           enablement: true
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
   deploy:
@@ -47,9 +47,9 @@ jobs:
     steps:
       - name: Publish game
         id: deployment
-        uses: actions/deploy-pages@v4
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -58,7 +58,7 @@ jobs:
         run: npm run build
         env:
           CIRCUIT_BASE_PATH: /Circuit/
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Verify the public game at desktop, portrait and landscape sizes
@@ -66,7 +66,7 @@ jobs:
           python -m pip install -r requirements-browser.lock
           python -m playwright install --with-deps chromium
           python tests/live-browser.py "${{ steps.deployment.outputs.page_url }}" --expected-build dist --output artifacts/pages-live/live-browser.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: circuit-pages-live

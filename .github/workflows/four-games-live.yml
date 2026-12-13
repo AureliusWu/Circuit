@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Resolve browser lock from workflow revision
@@ -67,7 +67,7 @@ jobs:
           PY
       - name: Install all four games, preserve earlier caches and saves, reopen all offline
         run: python tests/four-games-live.py --circuit-version "$CIRCUIT_VERSION" --netlove-version "$NETLOVE_VERSION" --healing-version "$HEALING_VERSION" --rain-version "$RAIN_VERSION"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: four-games-live-${{ github.run_id }}-${{ github.run_attempt }}

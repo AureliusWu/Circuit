@@ -14,12 +14,12 @@ jobs:
     name: Web / PWA archive
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: npm ci
@@ -58,7 +58,7 @@ jobs:
           python tests/pwa-browser.py
           npm run build
       - run: node scripts/package-web.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: circuit-web
           path: artifacts/circuit-web-*
@@ -68,13 +68,13 @@ jobs:
     name: Windows NSIS installer
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: npm ci
@@ -102,7 +102,7 @@ jobs:
           $deadline = (Get-Date).AddSeconds(30)
           while ((Test-Path $application[0].FullName) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
           if (Test-Path $application[0].FullName) { throw 'Uninstall left the application executable' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: circuit-windows-runtime
@@ -123,7 +123,7 @@ jobs:
           }
           $checksum = (Get-FileHash -LiteralPath $canonicalPath -Algorithm SHA256).Hash.ToLower()
           [System.IO.File]::WriteAllText("$canonicalPath.sha256", "$checksum  $canonicalName`n", [System.Text.UTF8Encoding]::new($false))
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: circuit-windows-nsis
           path: src-tauri/target/release/bundle/nsis/*
@@ -140,16 +140,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: circuit-web
           path: release-assets
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: circuit-windows-nsis
           path: release-assets
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: circuit-windows-runtime
           path: runtime-evidence

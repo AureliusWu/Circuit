@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 
@@ -8,6 +8,11 @@ import { deflateRawSync } from 'node:zlib';
 const project = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(process.argv[2] ?? join(project, 'dist'));
 const output = resolve(process.argv[3] ?? join(project, 'artifacts'));
+// Repeated builds must not pick up a previous ZIP or its checksum as input.
+const destination = relative(dist, output);
+if (!isAbsolute(destination) && destination !== '..' && !destination.startsWith('..' + sep)) {
+  throw new Error('Place the archive output outside the input directory');
+}
 const { version } = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
 if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) throw new Error('Invalid package version');
 for (const required of ['index.html', 'manifest.webmanifest', 'sw.js']) {
@@ -32,14 +37,16 @@ function files(directory) {
       return entry.isDirectory() ? files(path) : entry.isFile() ? [path] : [];
     });
 }
-const entries = files(dist).map((path) => [relative(dist, path).split('\\').join('/'), readFileSync(path)]);
+const entries = files(dist).map((path) => [relative(dist, path).split('\\').join('/'), path]);
 entries.push(['README.txt', Buffer.from(`Circuit / 回路 v${version}\n\nServe these files with an HTTP server. For example:\n  python3 -m http.server 8080\nThen open http://localhost:8080 .\n\nPWA installation requires localhost or HTTPS. Offline play is available after the first successful online load.\nProgress is stored in the browser; export saves from the in-game menu before clearing site data.\n`, 'utf8')]);
 entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
 if (entries.length > 65535) throw new Error('ZIP64 is required for this many files');
 const local = [];
 const central = [];
 let offset = 0;
-for (const [name, contents] of entries) {
+for (const [name, source] of entries) {
+  // Read each input only when it is compressed, not all source bytes at once.
+  const contents = Buffer.isBuffer(source) ? source : readFileSync(source);
   const filename = Buffer.from(name, 'utf8');
   const compressed = deflateRawSync(contents, { level: 9 });
   if (filename.length > 65535 || contents.length > 0xffffffff || compressed.length > 0xffffffff) throw new Error('ZIP64 limit exceeded');

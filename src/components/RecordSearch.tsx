@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { filterHistory, historySpeakers, type ReplayEntry } from '../game/history';
 import '../history-search.css';
 
@@ -19,6 +19,7 @@ export function RecordSearch<T extends ReplayEntry>({
   chapterFor,
 }: Props<T>) {
   const [query, setQuery] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [speaker, setSpeaker] = useState('');
   const [chapter, setChapter] = useState('');
   const indexed = entries.map((entry, index) => ({ ...entry, entry, index, section: chapterFor?.(entry) }));
@@ -28,7 +29,16 @@ export function RecordSearch<T extends ReplayEntry>({
   const List = ordered ? 'ol' : 'div';
   return <section className="record-search">
     <div className="record-search-controls">
-      <label><span>{queryLabel}</span><input type="search" maxLength={80} value={query}
+      <label><span>{queryLabel}</span><input ref={searchInput} type="search" maxLength={80} value={query}
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || (!query && !event.nativeEvent.isComposing)) return;
+          // Leave the first Escape to the IME or search box, not the notebook.
+          event.stopPropagation();
+          if (!event.nativeEvent.isComposing) {
+            event.preventDefault();
+            setQuery('');
+          }
+        }}
         placeholder="输入关键词" onChange={event => setQuery(event.target.value)} /></label>
       {showSpeakers && <label><span>说话人</span><select aria-label="说话人" value={speaker} onChange={event => setSpeaker(event.target.value)}>
         <option value="">全部人物</option>
@@ -39,7 +49,10 @@ export function RecordSearch<T extends ReplayEntry>({
         {chapters.map(section => <option key={section.id} value={section.id}>{section.title}</option>)}
       </select></label>}
       <button type="button" className="record-search-reset" disabled={!query && !speaker && !chapter}
-        onClick={() => { setQuery(''); setSpeaker(''); setChapter(''); }}>清除筛选</button>
+        onClick={() => {
+          setQuery(''); setSpeaker(''); setChapter('');
+          searchInput.current?.focus();
+        }}>清除筛选</button>
     </div>
     <p className="record-search-count" role="status" aria-live="polite">显示 {visible.length} / {entries.length} 条记录</p>
     {!entries.length ? <p className="record-search-empty">{emptyText}</p>

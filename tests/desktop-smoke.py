@@ -271,6 +271,33 @@ def launch(playwright, executable, profile, log_directory, attempt):
                         json.dumps(diagnostic, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
+def check_record_search(page, opener, title, row_selector, saved):
+    """Exercise the installed UI with real records, not a preconfigured WebView."""
+    opener.click()
+    dialog = page.get_by_role('dialog', name=title, exact=True)
+    rows = dialog.locator(row_selector)
+    expect(rows.first).to_be_visible()
+    count = rows.count()
+    search = dialog.get_by_role('searchbox')
+    search.fill('未读XYZ')
+    expect(rows).to_have_count(0)
+    dialog.get_by_role('button', name='清除筛选', exact=True).click()
+    expect(search).to_be_focused()
+    expect(search).to_have_value('')
+    expect(rows).to_have_count(count)
+    search.fill('未读XYZ')
+    expect(rows).to_have_count(0)
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_visible()
+    expect(search).to_be_focused()
+    expect(search).to_have_value('')
+    expect(rows).to_have_count(count)
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
+    expect(opener).to_be_focused()
+    assert page.evaluate("localStorage.getItem('circuit-auto-v100')") == saved, title
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--exe', type=Path, required=True)
@@ -369,6 +396,12 @@ def main():
                 assert completed['completed'] == prefix + ['signoff']
                 assert set(completed['archive']['signoff']) == set(final['requiredEvidence'])
                 result['checks'].append('installed final chapter unlocks from v1.9 save and completes full native route with new artwork')
+                check_record_search(page, page.get_by_role('button', name='历史', exact=True),
+                                    '抢修日志', '.history-entry', final_bytes)
+                check_record_search(page, page.locator('.hud-button').filter(has_text='证据 '),
+                                    '现场记录', 'article[data-evidence-id]', final_bytes)
+                result['checks'].append('installed log and evidence search: Clear refocuses, first Escape resets, '
+                                        'second Escape restores opener, final save unchanged')
             with launch(playwright, executable, profile, arguments.output.parent, 'finale-reopen') as page:
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 assert page.evaluate("localStorage.getItem('circuit-auto-v100')") == final_bytes

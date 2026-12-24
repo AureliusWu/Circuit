@@ -1,5 +1,5 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
-import { filterHistory, historySpeakers, type ReplayEntry } from '../game/history';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { historySpeakers, prepareHistory, searchHistory, type ReplayEntry } from '../game/history';
 import '../history-search.css';
 
 type Props<T extends ReplayEntry> = {
@@ -22,10 +22,14 @@ export function RecordSearch<T extends ReplayEntry>({
   const searchInput = useRef<HTMLInputElement>(null);
   const [speaker, setSpeaker] = useState('');
   const [chapter, setChapter] = useState('');
-  const indexed = entries.map((entry, index) => ({ ...entry, entry, index, section: chapterFor?.(entry) }));
+  const indexed = useMemo(() => prepareHistory(entries), [entries]);
+  const speakers = useMemo(() => historySpeakers(entries), [entries]);
   // Derive options from actual read records, so future chapters stay hidden.
-  const chapters = [...new Map(indexed.flatMap(row => row.section ? [[row.section.id, row.section] as const] : [])).values()];
-  const visible = filterHistory(indexed, query, speaker).filter(row => !chapter || row.section?.id === chapter);
+  const sections = useMemo(() => entries.map(entry => chapterFor?.(entry)), [entries, chapterFor]);
+  const chapters = useMemo(() => [...new Map(sections.flatMap(section =>
+    section ? [[section.id, section] as const] : [])).values()], [sections]);
+  const rendered = useMemo(() => entries.map(renderEntry), [entries, renderEntry]);
+  const visible = searchHistory(indexed, query, speaker).filter(row => !chapter || sections[row.index]?.id === chapter);
   const List = ordered ? 'ol' : 'div';
   return <section className="record-search">
     <div className="record-search-controls">
@@ -42,7 +46,7 @@ export function RecordSearch<T extends ReplayEntry>({
         placeholder="输入关键词" onChange={event => setQuery(event.target.value)} /></label>
       {showSpeakers && <label><span>说话人</span><select aria-label="说话人" value={speaker} onChange={event => setSpeaker(event.target.value)}>
         <option value="">全部人物</option>
-        {historySpeakers(entries).map(who => <option key={who} value={who}>{who}</option>)}
+        {speakers.map(who => <option key={who} value={who}>{who}</option>)}
       </select></label>}
       {chapterFor && <label><span>章节</span><select aria-label="章节" value={chapter} onChange={event => setChapter(event.target.value)}>
         <option value="">全部已读章节</option>
@@ -58,6 +62,6 @@ export function RecordSearch<T extends ReplayEntry>({
     {!entries.length ? <p className="record-search-empty">{emptyText}</p>
       : !visible.length ? <p className="record-search-empty">没有找到这条记录，可以换个关键词。</p>
       : <List className={listClassName} data-history-results>{visible.map(row =>
-        <Fragment key={row.index}>{renderEntry(row.entry, row.index)}</Fragment>)}</List>}
+        <Fragment key={row.index}>{rendered[row.index]}</Fragment>)}</List>}
   </section>;
 }

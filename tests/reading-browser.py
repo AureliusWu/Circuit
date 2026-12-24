@@ -153,10 +153,33 @@ def reading_and_keys(browser):
     page.wait_for_timeout(150)
     assert len(text.inner_text()) > len(paused)
     checked("opening a notebook pauses and closing resumes text reveal")
+    reveal = page.get_by_role("button", name="显示全文", exact=True)
+    reveal.click()
+    expect(text.locator("span")).to_have_text(full)
+    page.get_by_role("button", name="标题", exact=True).click()
+    page.get_by_role("button", name="继续抢修", exact=True).click()
+    expect(reveal).to_be_visible()
+    assert len(text.inner_text()) < len(full)
+    assert auto(page)["history"] == ["dispatch"]
+    checked("resuming the same node starts a new text reveal without duplicating history")
     text.click()
     page.keyboard.press("Space")
     expect(text.locator("span")).to_have_text(full)
     assert auto(page)["nodeId"] == "dispatch"
+    # Test a visit still in progress, rather than one already revealed by Space.
+    page.get_by_role("button", name="标题", exact=True).click()
+    page.get_by_role("button", name="继续抢修", exact=True).click()
+    expect(reveal).to_be_visible()
+    before = auto(page)
+    for speed in ("instant", "slow"):
+        open_settings(page)
+        page.get_by_label("文字显示").select_option(speed)
+        close_panel(page)
+        expect(text.locator("span")).to_have_text(full)
+        expect(reveal).to_have_count(0)
+        assert auto(page) == before
+    checked("switching from instant to gradual keeps the full visible line and save")
+    text.click()
     page.keyboard.press("Enter")
     page.wait_for_function("JSON.parse(localStorage.getItem('circuit-auto-v100')).nodeId === 'call'")
     assert auto(page)["history"] == ["dispatch", "call"]

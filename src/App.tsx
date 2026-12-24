@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PwaPanel } from './components/PwaPanel';
 import { Notebook } from './components/Notebook';
-import { RecordSearch } from './components/RecordSearch';
+import { DialogueText } from './components/DialogueText';
+import { HistoryNotebook } from './components/HistoryNotebook';
 import { CharacterGallery } from './components/CharacterGallery';
 import { EvidenceNotebook } from './components/EvidenceNotebook';
 import { PlayerHelp } from './components/PlayerHelp';
@@ -79,14 +80,14 @@ function App() {
   const character = getCharacter(node.portrait);
   const portraitPath = getPortraitPath(node.portrait, node.expression);
   const actions = useMemo(() => getAvailableActions(state), [state]);
-  const reading = useReading(node.text, `${state.chapterId}/${state.nodeId}/${history.length}`, preferences, !started || !!panel || !pageVisible);
+  const reading = useReading(sceneVisit, preferences);
   const menuSession = !started && stored.auto.status === 'valid' ? toSession(stored.auto.snapshot) : session;
   const mapPoints = menuSession.completed.filter((id) => getChapter(id)!.order < 6).map((id) => {
     const clue = getChapter(id)!.clue;
     return `${clue.x},${clue.y}`;
   });
   if (CHAPTER_ORDER.slice(0, 6).every((id) => menuSession.completed.includes(id))) mapPoints.push(mapPoints[0]);
-  const currentVoices = voicesFor(state.chapterId, state.nodeId);
+  const currentVoices = useMemo(() => voicesFor(state.chapterId, state.nodeId), [state.chapterId, state.nodeId]);
   const availableHotspots = (node.scene?.hotspots ?? []).flatMap((hotspot) => {
     const action = actions.find((candidate) => candidate.id === hotspot.actionId);
     return action ? [{ hotspot, action }] : [];
@@ -98,7 +99,6 @@ function App() {
   const musicSelection = sceneMusicFor(state.chapterId, state.nodeId);
   const musicPath = musicSelection === null ? null : asset(musicSelection);
   const ambienceMode = sceneAmbienceFor(state.chapterId, state.nodeId);
-  const historyEntries = history.map(id => ({ ...chapter.nodes[id], id, context: `${chapter.nodes[id].location} ${chapter.nodes[id].time}` }));
 
   useEffect(() => {
     const onVisibility = () => setPageVisible(!document.hidden);
@@ -111,8 +111,8 @@ function App() {
   }, [preferences, started, pageVisible, panel, voiceState.status, musicPath, ambienceMode]);
   useEffect(() => {
     if (!started) { recorded.current?.stop(); return; }
-    recorded.current?.enter(voicesFor(state.chapterId, state.nodeId), SCENE_EFFECTS[`${state.chapterId}/${state.nodeId}`]);
-  }, [started, state.chapterId, state.nodeId, sceneVisit]);
+    recorded.current?.enter(currentVoices, SCENE_EFFECTS[`${state.chapterId}/${state.nodeId}`]);
+  }, [started, state.chapterId, state.nodeId, sceneVisit, currentVoices]);
   useEffect(() => () => { audio.current?.dispose(); recorded.current?.dispose(); }, []);
   useEffect(() => {
     if (!notice) return;
@@ -331,7 +331,8 @@ function App() {
               </div></div>
               {node.speaker && <div className="speaker">{node.speaker}</div>}
               {voiceState.clip && <p className="voice-caption" role="status">{getCharacter(voiceState.clip.character)?.name ?? '未识别录音'} · {voiceState.status === 'failed' ? '录音暂不可用，可继续阅读或重听' : voiceState.status === 'paused' ? '语音已暂停' : voiceState.status === 'loading' ? '准备语音' : '语音播放中'}{!currentVoices.some((clip) => clip.id === voiceState.clip?.id) && `：${voiceState.clip.text}`}</p>}
-              <p className="dialogue-text" aria-label={node.text}><span aria-hidden="true">{reading.text}</span></p>
+              <DialogueText key={sceneVisit} text={node.text} speed={preferences.textSpeed}
+                paused={!started || !!panel || !pageVisible} finished={reading.finished} reveal={reading.reveal} />
               <div className="actions"><div className={['choice', 'puzzle'].includes(node.kind) ? 'choice-grid deduction' : 'choice-grid'}>
                 {dialogueActions.map((action) => <button key={action.id} data-action-id={action.id} className={action.tone === 'danger' ? 'danger' : ''} onClick={() => act(action.id)}>{action.label}</button>)}
                 {node.outcome === 'complete' && nextChapter && <button className="next-chapter primary" onClick={() => selectChapter(nextChapter)}>继续下一章 · {getChapter(nextChapter)!.title}</button>}
@@ -351,10 +352,9 @@ function App() {
         {panel === 'characters' && <CharacterGallery />}
         {panel === 'evidence' && <EvidenceNotebook key={state.chapterId} evidence={chapter.evidence} collected={state.evidence}
           replayEnabled={preferences.voiceEnabled && !preferences.muted} onReplay={clip => { enableAudio(); recorded.current?.replay([clip], true); }} />}
-        {panel === 'history' && <><p className="history-intro">按实际经过保留本章最近 {history.length} 条叙事。</p><RecordSearch entries={historyEntries} ordered renderEntry={entry => {
-          const clips = voicesFor(state.chapterId, entry.id);
-          return <li className="history-entry"><div className="history-meta"><span>{entry.time}</span><span>{entry.location}</span></div>{entry.speaker && <strong className="history-speaker">{entry.speaker}</strong>}<p>{entry.text}</p>{!!clips.length && <button disabled={!preferences.voiceEnabled || preferences.muted} onClick={() => { enableAudio(); recorded.current?.replay(clips, true); }}>重听这条语音</button>}</li>;
-        }} /></>}
+        {panel === 'history' && <HistoryNotebook chapter={chapter} history={history}
+          replayEnabled={preferences.voiceEnabled && !preferences.muted}
+          onReplay={clips => { enableAudio(); recorded.current?.replay(clips, true); }} />}
         {panel === 'chapters' && <><p>按归档顺序解锁。重玩已解锁章节会从本章开头出发，线路档案保留。</p><div className="chapter-grid">{CHAPTER_ORDER.map((id, index) => {
           const item = getChapter(id)!; const unlocked = index <= menuSession.completed.length;
           return <button className="chapter-card" key={id} disabled={!unlocked} data-chapter-id={id} onClick={() => selectChapter(id)}>

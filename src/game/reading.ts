@@ -1,23 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Preferences } from './preferences';
 
-export function useReading(text: string, identity: string, preferences: Preferences, paused: boolean) {
-  const characters = Array.from(text);
+/** Only the completion of a visit affects keyboard navigation and auto-read. */
+export function useReading(visit: number, preferences: Preferences) {
+  const [completed, setCompleted] = useState<number | null>(null);
   const immediate = preferences.textSpeed === 'instant' || preferences.reducedMotion;
-  const [reading, setReading] = useState({ identity, count: immediate ? characters.length : 0 });
-  const count = reading.identity === identity ? reading.count : 0;
-  const finished = immediate || count >= characters.length;
+  const reveal = useCallback(() => setCompleted(visit), [visit]);
+  // Switching back to gradual text must not hide words that were already shown.
+  useEffect(() => { if (immediate) reveal(); }, [immediate, reveal]);
+  const finished = immediate || completed === visit;
+  return useMemo(() => ({ finished, reveal }), [finished, reveal]);
+}
+
+export function useVisibleText(
+  text: string, speed: Preferences['textSpeed'], paused: boolean, finished: boolean, reveal: () => void
+) {
+  const characters = useMemo(() => Array.from(text), [text]);
+  const [count, setCount] = useState(0);
   useEffect(() => {
-    if (paused || finished) return;
-    const delay = preferences.textSpeed === 'slow' ? 55 : preferences.textSpeed === 'fast' ? 10 : 24;
-    const timer = window.setTimeout(() => setReading((previous) => ({
-      identity, count: previous.identity === identity ? previous.count + 1 : 1
-    })), delay);
+    if (finished || paused) return;
+    if (count >= characters.length) {
+      reveal();
+      return;
+    }
+    const delay = speed === 'slow' ? 55 : speed === 'fast' ? 10 : 24;
+    const timer = window.setTimeout(() => {
+      if (count + 1 === characters.length) reveal();
+      else setCount(count + 1);
+    }, delay);
     return () => window.clearTimeout(timer);
-  }, [identity, count, paused, finished, preferences.textSpeed]);
-  return {
-    text: finished ? text : characters.slice(0, count).join(''),
-    finished,
-    reveal: () => setReading({ identity, count: characters.length })
-  };
+  }, [count, characters.length, finished, paused, speed, reveal]);
+  return finished ? text : characters.slice(0, count).join('');
 }

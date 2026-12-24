@@ -116,3 +116,28 @@ test('new scene CGs and supporting portraits preserve authored nodes and real lo
     assert.ok(readFileSync(path.join('public',scene.background.slice(1))).length > 1000);
   }
 });
+
+test('scene queues are independent and retain the first matching master and earlier evidence', () => {
+  const { createVoiceIndex } = require(path.join(process.env.CIRCUIT_TEST_BUILD, 'game/voiceIndex.js'));
+  const binding = { chapter: 'one', node: 'two' };
+  const clip = (id, text, start, bindings = [binding]) =>
+    ({ id, character: 'lin', text, start, bindings, src: '/' + id });
+  const takes = [
+    clip('first', '已经收到。', 9, []),
+    clip('later', '已经收到', 7, [binding, binding]),
+    clip('early', '检查', 1),
+  ];
+  const original = clip('old', '已经，收到', 0);
+  const historical = clip('record', '已归档', 0, []);
+  const { getVoiceClip, voicesFor } = createVoiceIndex(takes, [original, historical], [
+    { ...binding, clipId: 'record' }, { ...binding, clipId: 'old' }, { ...binding, clipId: 'missing' },
+  ]);
+  const queue = voicesFor('one', 'two');
+  assert.deepEqual(queue.map(item => item.id), ['record', 'early', 'old']);
+  assert.equal(queue[2], getVoiceClip('old'));
+  assert.equal(queue[2].src, '/first');
+  assert.equal(original.src, '/old');
+  queue.length = 0;
+  assert.equal(voicesFor('one', 'two').length, 3);
+  assert.deepEqual(takes.map(t => t.start), [9, 7, 1]);
+});
